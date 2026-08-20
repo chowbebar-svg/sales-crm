@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && userDoc().role == 'admin' && userDoc().active != false;
+    }
+
+    function isActiveUser() {
+      return signedIn() && userDoc().active != false;
+    }
+
+    match /users/{uid} {
+      // Always allow reading/updating your own profile (avoids chicken-egg with role checks)
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow update: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /workspace/{docId} {
+      allow read: if isActiveUser();
+      allow write: if isActiveUser();
+    }
+
+    match /excelUploads/{uploadId} {
+      allow read: if isActiveUser();
+      allow create: if isActiveUser();
+      // Soft-archive / activate metadata updates — admin preferred; employees cannot delete
+      allow update: if isAdmin();
+      allow delete: if false;
+
+      match /records/{recordId} {
+        allow read: if isActiveUser();
+        allow create: if isActiveUser();
+        allow update, delete: if false;
+      }
+    }
+
+    match /mail/{mailId} {
+      allow read: if isActiveUser() && (isAdmin() || resource.data.sentByUid == request.auth.uid);
+      allow create: if isActiveUser();
+      allow update, delete: if false;
+    }
+
+    match /activityLog/{logId} {
+      allow read: if isAdmin();
+      allow create: if signedIn();
+      allow update, delete: if false;
+    }
+  }
+}

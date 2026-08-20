@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+frontend-master/node_modules/
+backend/node_modules/
+
+# Builds
+frontend-master/.next/
+frontend-master/out/
+backend/dist/
+
+# Env secrets (keep examples)
+.env
+.env.local
+**/.env.local
+!.env.example
+!frontend-master/.env.example
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
