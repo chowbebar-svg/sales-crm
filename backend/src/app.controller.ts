@@ -19,6 +19,15 @@ export class AppController {
     return this.appService.getHello();
   }
 
+  @Get('api/health')
+  health() {
+    return {
+      ok: true,
+      service: 'apexflow-smtp',
+      sendEmail: 'POST /api/send-email',
+    };
+  }
+
   private resolveSmtp(smtp?: SmtpConfig): SmtpConfig {
     return {
       host: (smtp?.host || process.env.SMTP_HOST || '').trim(),
